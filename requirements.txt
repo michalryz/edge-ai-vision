@@ -1,0 +1,7 @@
+numpy
+onnxruntime
+torchvision
+datasets
+tqdm
+scikit-learn
+Pillow

@@ -1,0 +1,19 @@
+# Pliki systemowe Mac
+.DS_Store
+
+# Katalogi budowania C++
+build/
+cmake-build-debug/
+
+# Pobrane zbiory danych 
+local_imagenet_1000/
+imagenette2-320/
+*.tgz
+
+# Pliki tymczasowe Pythona
+__pycache__/
+*.pyc
+
+# Ustawienia lokalne edytorów 
+.vscode/
+.idea/
