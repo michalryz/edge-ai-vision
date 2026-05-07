@@ -48,10 +48,18 @@ class ImageNetDataReader(CalibrationDataReader):
 def main():
     print("--- Static INT8 Quantization ---")
     
-    input_model_path = "../models/mobilenet_v2_fp32.onnx"
-    prep_model_path = "../models/mobilenet_v2_fp32_prep.onnx" 
-    output_model_path = "../models/mobilenet_v2_int8_STATIC.onnx"
-    calibration_folder = "../local_imagenet_1000"
+    SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+    
+    input_model_path = os.path.abspath(os.path.join(SCRIPT_DIR, "../models/mobilenet_v2_fp32.onnx"))
+    prep_model_path = os.path.abspath(os.path.join(SCRIPT_DIR, "../models/mobilenet_v2_fp32_prep.onnx"))
+    output_model_path = os.path.abspath(os.path.join(SCRIPT_DIR, "../models/mobilenet_v2_int8_STATIC.onnx"))
+    calibration_folder = os.path.abspath(os.path.join(SCRIPT_DIR, "../local_imagenet_1000"))
+    
+    print(f"[DEBUG] Checking model at: {input_model_path}")
+    
+    if not os.path.exists(input_model_path):
+        print(f"[ERROR] Baseline model not found! Did you run tools/export_model.py?")
+        return
     
     if not os.path.exists(calibration_folder):
         print(f"[ERROR] Calibration folder not found: {calibration_folder}. Run local benchmark first.")

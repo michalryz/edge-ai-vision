@@ -54,9 +54,11 @@ def prepare_dataset():
 def main():
     print("--- Local Inference Benchmark ---")
     prepare_dataset()
-    
-    fp32_path = "../models/mobilenet_v2_fp32.onnx"
-    int8_path = "../models/mobilenet_v2_int8_STATIC.onnx"
+        
+    SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+
+    fp32_path = os.path.join(SCRIPT_DIR, "../models/mobilenet_v2_fp32.onnx")
+    int8_path = os.path.join(SCRIPT_DIR, "../models/mobilenet_v2_int8_STATIC.onnx")
     
     sess_opt = ort.SessionOptions()
     sess_opt.intra_op_num_threads = 1
