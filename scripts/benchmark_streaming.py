@@ -2,6 +2,7 @@ import time
 import warnings
 import ssl
 import os
+import sys
 import numpy as np
 import onnxruntime as ort
 from torchvision import transforms
@@ -18,10 +19,21 @@ TOTAL_IMAGES = 1000
 def main():
     print("--- Streaming Inference Benchmark (In-Memory) ---")
         
-    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+    SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+    PROJECT_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, ".."))
 
-    fp32_path = os.path.join(BASE_DIR, "../models/mobilenet_v2_fp32.onnx")
-    int8_path = os.path.join(BASE_DIR, "../models/mobilenet_v2_int8_STATIC.onnx")
+    fp32_path = os.path.join(PROJECT_ROOT, "models", "mobilenet_v2_fp32.onnx")
+    int8_path = os.path.join(PROJECT_ROOT, "models", "mobilenet_v2_int8_STATIC.onnx")
+    
+    if not os.path.exists(fp32_path):
+        print(f"\n[FATAL ERROR] Baseline model not found at: {fp32_path}")
+        print("[INFO] Please run tools/export_model.py first.")
+        sys.exit(1)
+        
+    if not os.path.exists(int8_path):
+        print(f"\n[FATAL ERROR] Quantized model not found at: {int8_path}")
+        print("[INFO] Please run scripts/static_quantization.py first.")
+        sys.exit(1)
     
     sess_opt = ort.SessionOptions()
     sess_opt.intra_op_num_threads = 1
@@ -31,7 +43,7 @@ def main():
         session_int8 = ort.InferenceSession(int8_path, sess_opt)
     except Exception as e:
         print(f"[ERROR] Failed to load models: {e}")
-        return
+        sys.exit(1)
 
     input_name_fp32 = session_fp32.get_inputs()[0].name
     input_name_int8 = session_int8.get_inputs()[0].name
@@ -49,6 +61,7 @@ def main():
     
     print("[INFO] Initializing Hugging Face dataset stream...")
     dataset_stream = load_dataset("mrm8488/ImageNet1K-val", split="train", streaming=True)
+    dataset_stream = dataset_stream.shuffle(seed=42, buffer_size=10000)
     iterator = iter(dataset_stream)
     
     for i in tqdm(range(TOTAL_IMAGES), desc="Streaming (RAM)"):
@@ -126,6 +139,5 @@ def main():
     print(f" - Accuracy Drop (vs FP32) : {abs((metrics['fp32']['acc'] - metrics['int8']['acc']) * 100):.2f} %")
     print(f" - Absolute Output Match   : {rel_acc*100:.2f} %")
     print("="*50 + "\n")
-
 if __name__ == "__main__":
     main()

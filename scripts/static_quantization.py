@@ -1,10 +1,12 @@
 import os
 import numpy as np
+import sys
 import onnxruntime as ort
 from onnxruntime.quantization import quantize_static, CalibrationDataReader, QuantFormat, QuantType
 from torchvision import transforms
 from PIL import Image
 from onnxruntime.quantization import shape_inference
+
 
 class ImageNetDataReader(CalibrationDataReader):
 
@@ -49,21 +51,25 @@ def main():
     print("--- Static INT8 Quantization ---")
     
     SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+    PROJECT_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, ".."))
     
-    input_model_path = os.path.abspath(os.path.join(SCRIPT_DIR, "../models/mobilenet_v2_fp32.onnx"))
-    prep_model_path = os.path.abspath(os.path.join(SCRIPT_DIR, "../models/mobilenet_v2_fp32_prep.onnx"))
-    output_model_path = os.path.abspath(os.path.join(SCRIPT_DIR, "../models/mobilenet_v2_int8_STATIC.onnx"))
-    calibration_folder = os.path.abspath(os.path.join(SCRIPT_DIR, "../local_imagenet_1000"))
+    input_model_path = os.path.join(PROJECT_ROOT, "models", "mobilenet_v2_fp32.onnx")
+    prep_model_path = os.path.join(PROJECT_ROOT, "models", "mobilenet_v2_fp32_prep.onnx")
+    output_model_path = os.path.join(PROJECT_ROOT, "models", "mobilenet_v2_int8_STATIC.onnx")
+    calibration_folder = os.path.join(PROJECT_ROOT, "local_imagenet_1000")
     
+    print(f"[DEBUG] Project root identified as: {PROJECT_ROOT}")
     print(f"[DEBUG] Checking model at: {input_model_path}")
     
     if not os.path.exists(input_model_path):
-        print(f"[ERROR] Baseline model not found! Did you run tools/export_model.py?")
-        return
+        print(f"\n[FATAL ERROR] Baseline model not found at: {input_model_path}")
+        print("[INFO] Did you run tools/export_model.py first?")
+        sys.exit(1) 
     
     if not os.path.exists(calibration_folder):
-        print(f"[ERROR] Calibration folder not found: {calibration_folder}. Run local benchmark first.")
-        return
+        print(f"\n[FATAL ERROR] Missing directory: {calibration_folder}")
+        print("[INFO] Please run the download script (benchmark_local.py) first to fetch the dataset.")
+        sys.exit(1)
 
     print("[INFO] Running ONNX pre-processing (Shape Inference)...")
     shape_inference.quant_pre_process(
@@ -92,7 +98,6 @@ def main():
         print(f"[SUCCESS] Optimized model saved to: {output_model_path}")
     else:
         print("[ERROR] Quantization process failed.")
-
 
 if __name__ == "__main__":
     main()

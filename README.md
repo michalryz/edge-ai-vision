@@ -4,12 +4,12 @@ A production-ready C++ and Python pipeline for deploying Deep Learning vision mo
 
 ## Architecture Highlights
 * **Hardware-Software Co-Design:** Eliminates Python overhead by mapping memory layouts (HWC to NCHW) natively in C++ using zero-copy tensor allocations.
-* **Static INT8 Quantization:** Replaced naive dynamic quantization with a custom ImageNet calibration reader, resolving `QuantizeLinear` casting bottlenecks and achieving a **>3x inference speedup** on ARM architecture.
+* **Static INT8 Quantization:** Replaced naive dynamic quantization with a custom ImageNet calibration reader (utilizing a randomized dataset buffer), resolving `QuantizeLinear` casting bottlenecks and achieving a **>3x inference speedup** on ARM architecture.
 * **Thread-Safe Execution:** Implements a Producer-Consumer pattern utilizing `std::mutex` and `std::atomic` to decouple the camera capture thread from the neural network inference thread, preventing frame tearing and UI blocking.
 
 ## Performance Benchmarks (Apple ARM / CPU)
 
-Tests were conducted using 1,000 native images from the ImageNet-1K validation dataset. The evaluation compares the FP32 baseline against the QDQ-formatted Static INT8 model.
+Tests were conducted using a randomized subset of 1,000 images from the ImageNet-1K validation dataset to ensure an unbiased distribution across all 1,000 classes. The evaluation compares the FP32 baseline against the QDQ-formatted Static INT8 model.
 
 ### 1. Local Dataset Benchmark
 *Images loaded directly from local storage, mirroring the offline edge environment.*
@@ -17,10 +17,10 @@ Tests were conducted using 1,000 native images from the ImageNet-1K validation d
 | Metric | FP32 (Baseline) | INT8 (Static) | Delta / Gain |
 | :--- | :---: | :---: | :---: |
 | **Model Size** | 13.5 MB | 3.5 MB | **- 74.0 %** |
-| **Avg Latency** | 11.64 ms | **3.65 ms** | **3.18x Faster** |
-| **Accuracy** | 85.90 % | 81.40 % | - 4.50 % |
-| **F1-Score** | 88.33 % | 85.23 % | - 3.10 % |
-| **Absolute Match** | 100.0 % | 87.00 % | - |
+| **Avg Latency** | 12.19 ms | **3.86 ms** | **3.16x Faster** |
+| **Accuracy** | 66.20 % | 61.80 % | - 4.40 % |
+| **F1-Score** | 71.99 % | 67.41 % | - 4.58 % |
+| **Absolute Match** | 100.0 % | 77.60 % | - |
 
 ### 2. In-Memory Streaming Benchmark
 *Images streamed dynamically via Hugging Face API (Out-of-core computing validation).*
@@ -31,7 +31,7 @@ Tests were conducted using 1,000 native images from the ImageNet-1K validation d
 | **Accuracy** | 88.00 % | 82.20 % | - 5.80 % |
 | **F1-Score** | 90.39 % | 86.25 % | - 4.14 % |
 
-*Note: Latency metrics measure pure ONNX Session execution time, excluding network I/O.*
+*Note: Latency metrics measure pure ONNX Session execution time, excluding network I/O. The Streaming benchmark metrics may vary depending on the randomly seeded batch during API fetch.*
 
 ## Repository Structure
 
@@ -95,10 +95,11 @@ python3 -m venv venv
 source venv/bin/activate  # On Windows use: venv\Scripts\activate
 pip install -r requirements.txt
 
-# Run static quantization to generate the INT8 QDQ model
-python scripts/static_quantization.py
-
 # Run validation benchmarks
 python scripts/benchmark_local.py
 python scripts/benchmark_streaming.py
+
+# Run static quantization to generate the INT8 QDQ model
+python scripts/static_quantization.py
+
 ```
