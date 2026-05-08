@@ -28,8 +28,8 @@ Tests were conducted using a randomized subset of 1,000 images from the ImageNet
 | Metric | FP32 (Baseline) | INT8 (Static) | Delta / Gain |
 | :--- | :---: | :---: | :---: |
 | **Avg Latency** | 11.52 ms | **3.64 ms** | **3.16x Faster** |
-| **Accuracy** | 88.00 % | 82.20 % | - 5.80 % |
-| **F1-Score** | 90.39 % | 86.25 % | - 4.14 % |
+| **Accuracy** | 66.00 % | 61.60 % | - 4.40 % |
+| **F1-Score** | 71.37 % | 67.40 % | - 3.97 % |
 
 *Note: Latency metrics measure pure ONNX Session execution time, excluding network I/O. The Streaming benchmark metrics may vary depending on the randomly seeded batch during API fetch.*
 
